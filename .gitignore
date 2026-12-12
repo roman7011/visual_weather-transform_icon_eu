@@ -1,0 +1,10 @@
+*.saved
+*.tmp
+*.swp
+work/*
+
+lib/icon/icon_grid_0026_R03B07_G.nc
+lib/icon/target_grid_icon_d2_002.txt
+lib/icon/target_grid_world_0125.txt
+lib/icon/weights_icogl2world_0125.nc
+lib/icon/weights_icon_d2_002.nc

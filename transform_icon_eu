@@ -1,0 +1,137 @@
+#!/bin/bash
+
+# File: /opt/VisualWeather/shmu/transform_icon_eu/transform_icon_eu
+# Author: roman.zehnal@shmu.sk
+# Date: 2026-12-11
+#
+# Description:
+# Remap unstructured icosahedral ICON-EU grid to target regular lat-lon grid directly via CDO
+# Use CDO from our docker container 'cdo'.
+
+me=$(basename $0)
+
+cdo_container="33033/cdo"
+
+while [[ $# -gt 0 ]] ; do
+    case $1 in
+
+        --log-stdout) logfile=/dev/stdout ;;  
+        --log-stderr) logfile=/dev/stderr ;;  
+        --) break ;;
+        --*) echo "ERROR: unknown option: \"$1\"" 1>&2 ; exit 1 ;;
+
+        *) break ;;
+    esac
+
+    shift
+done
+
+
+[[ -n "${logfile}" ]] || {
+    logfile="/tmp/${0##*/}.log"
+    logfile=${METPATH}/var/log/${me}_$(date +"%Y_%m_%d").txt
+}
+
+
+log()
+{
+    [ -w "${logfile}" ] && echo $(date +"%Y-%m-%d %H:%M:%S") "|" "${me}:" "$@" >> ${logfile} \
+    || echo $(date +"%Y-%m-%d %H:%M:%S") "|" "${me}:" "$@"
+}
+
+
+absolute_path()
+{
+    [[ "$1" = "-d" ]] && {
+        shift
+        local get_dirname=1
+    }
+
+    local p
+    local f=${1##*/}
+
+    case $1 in
+        /*/*)     p=${1%/*} ;;
+        /*)       p=/ ;;
+        ./*|../*) p=$(pwd)/${1%/*} ;;
+        *)        p=$(pwd) ;;
+    esac
+
+    p=$(cd $p 2>/dev/null && pwd)
+
+    [[ "${get_dirname+set}" = set ]] && echo $p || echo $p/$f
+}
+
+
+[ $# -ne 2 ] && {
+    echo "ERROR: missing arguments: <input_grib> <output_grib>"
+    exit 1
+}
+
+
+pwd=$(absolute_path -d $0)
+
+[ -n "${pwd}" -a -d "${pwd}/lib" ] && {
+    lib=${pwd}/lib
+} || {
+    echo "ERROR: unable to determine program's lib directory" 1>&2
+    exit 2
+}
+
+in=$(absolute_path  $1)
+out=$(absolute_path $2)
+
+workdir=${in%/*}
+
+#echo lib=${lib}
+#echo workdir=${workdir}
+#echo in=${in}
+#echo out=${out}
+#exit 4
+
+
+docker run --rm -v ${workdir}:${workdir} -v ${lib}:${lib} -e lib=${lib} -e in=${in} -e out=${out} ${cdo_container} bash -c '
+
+    # echo DBG: in=${in}
+    # echo DBG: out=${out}
+    # echo DBG: lib=${lib}
+
+    target_grid_description="${lib}/icon/target_grid_icon_eu.txt"
+    grid_file="${lib}/icon/icon_grid_0062-cell-areas.nc"
+
+    # Files target_grid_description and grid_file must exist, else CDO emits a lots of noise.
+
+    [ -r ${target_grid_description} -a -r ${grid_file} ] || {
+        [ -r ${target_grid_description} ] || echo "ERROR: missing file: ${target_grid_description}" 1>&2
+        [ -r ${grid_file} ] || echo "ERROR: missing file: ${grid_file}" 1>&2
+
+        exit 3
+    }
+
+    tmp=$(mktemp)
+
+    grib_set -s setLocalDefinition=0 "${in}" "${tmp}" || {
+        rc=$?
+        rm -f "${tmp}"
+
+        exit $rc
+    }
+
+    cdo -s -f grb2 -remapnn,${target_grid_description} -setgrid,${grid_file} "${tmp}" "${out}" || {
+        rc=$?
+        rm -f "${tmp}" "${out}"
+
+        exit $rc
+    }
+
+    chown --reference "${in}" "${out}"
+    chmod --reference "${in}" "${out}"
+
+
+' >> ${logfile} 2>&1
+
+rc=$?
+log "$1 (rc=$rc)"
+
+exit $rc
+
