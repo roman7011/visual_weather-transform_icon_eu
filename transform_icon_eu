@@ -35,7 +35,7 @@ done
 
 log()
 {
-    [ -w "${logfile}" ] && echo $(date +"%Y-%m-%d %H:%M:%S") "|" "${me}:" "$@" >> ${logfile} \
+    [[ -w "${logfile}" ]] && echo $(date +"%Y-%m-%d %H:%M:%S") "|" "${me}:" "$@" >> ${logfile} \
     || echo $(date +"%Y-%m-%d %H:%M:%S") "|" "${me}:" "$@"
 }
 
@@ -63,7 +63,7 @@ absolute_path()
 }
 
 
-[ $# -ne 2 ] && {
+[[ $# -ne 2 ]] && {
     echo "ERROR: missing arguments: <input_grib> <output_grib>"
     exit 1
 }
@@ -71,7 +71,7 @@ absolute_path()
 
 pwd=$(absolute_path -d $0)
 
-[ -n "${pwd}" -a -d "${pwd}/lib" ] && {
+[[ -n "${pwd}" && -d "${pwd}/lib" ]] && {
     lib=${pwd}/lib
 } || {
     echo "ERROR: unable to determine program's lib directory" 1>&2
@@ -89,6 +89,8 @@ workdir=${in%/*}
 #echo out=${out}
 #exit 4
 
+grid_file="${lib}/icon/icon_grid_0062-cell-areas.nc"
+[[ ! -r "${grid_file}" && -r "${grid_file}.gz" ]] && gunzip "${grid_file}.gz"
 
 docker run --rm -v ${workdir}:${workdir} -v ${lib}:${lib} -e lib=${lib} -e in=${in} -e out=${out} ${cdo_container} bash -c '
 
@@ -101,9 +103,9 @@ docker run --rm -v ${workdir}:${workdir} -v ${lib}:${lib} -e lib=${lib} -e in=${
 
     # Files target_grid_description and grid_file must exist, else CDO emits a lots of noise.
 
-    [ -r ${target_grid_description} -a -r ${grid_file} ] || {
-        [ -r ${target_grid_description} ] || echo "ERROR: missing file: ${target_grid_description}" 1>&2
-        [ -r ${grid_file} ] || echo "ERROR: missing file: ${grid_file}" 1>&2
+    [[ -r ${target_grid_description} && -r ${grid_file} ]] || {
+        [[ -r ${target_grid_description} ]] || echo "ERROR: missing file: ${target_grid_description}" 1>&2
+        [[ -r ${grid_file} ]] || echo "ERROR: missing file: ${grid_file}" 1>&2
 
         exit 3
     }
