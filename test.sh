@@ -14,6 +14,9 @@ paths=(
 failed_paths=()
 
 
+mkdir work && cp -p sample/RAIN_CON_PT030H00M.grib2 work/
+
+
 for p in ${paths[@]} ; do
 
     echo Testing path: $p ... 
@@ -23,7 +26,7 @@ for p in ${paths[@]} ; do
         echo SUCCESS
     } || {
         echo FAILED
-        failed_paths+=$path
+        failed_paths+=($p)
     }
 
     echo
