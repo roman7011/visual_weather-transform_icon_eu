@@ -1,0 +1,45 @@
+#!/bin/bash
+
+
+pwd=$(pwd)
+
+paths=(
+    $(pwd)/work/RAIN_CON_PT030H00M.grib2
+    work/RAIN_CON_PT030H00M.grib2
+    ./work/RAIN_CON_PT030H00M.grib2
+    ../${pwd##*/}/work/RAIN_CON_PT030H00M.grib2
+)
+
+
+failed_paths=()
+
+
+for p in ${paths[@]} ; do
+
+    echo Testing path: $p ... 
+    ./transform_icon_eu --debug --log-stdout ${p} ${p}.new ; rc=$?
+
+    [[ $rc = 0 ]] && {
+        echo SUCCESS
+    } || {
+        echo FAILED
+        failed_paths+=$path
+    }
+
+    echo
+done
+
+
+echo TOTAL TESTS: ${#paths[@]}
+echo FAILED TESTS: ${#failed_paths[@]}
+echo
+
+
+[[ ${#failed_paths[@]} = 0 ]] && {
+    echo "ALL TESTS PASSED"
+    exit 0
+}
+
+
+echo "SOME TESTS FAILED"
+exit 1

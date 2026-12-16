@@ -2,7 +2,7 @@
 
 # File: /opt/VisualWeather/shmu/transform_icon_eu/transform_icon_eu
 # Author: roman.zehnal@shmu.sk
-# Date: 2026-12-11
+# Date: 2026-12-16
 #
 # Description:
 # Remap unstructured icosahedral ICON-EU grid to target regular lat-lon grid directly via CDO
@@ -17,6 +17,7 @@ while [[ $# -gt 0 ]] ; do
 
         --log-stdout) logfile=/dev/stdout ;;  
         --log-stderr) logfile=/dev/stderr ;;  
+        --debug) debug=yes ;;
         --) break ;;
         --*) echo "ERROR: unknown option: \"$1\"" 1>&2 ; exit 1 ;;
 
@@ -54,6 +55,7 @@ absolute_path()
         /*/*)     p=${1%/*} ;;
         /*)       p=/ ;;
         ./*|../*) p=$(pwd)/${1%/*} ;;
+        */*)      p=$(pwd)/${1%/*} ;;
         *)        p=$(pwd) ;;
     esac
 
@@ -83,11 +85,13 @@ out=$(absolute_path $2)
 
 workdir=${in%/*}
 
-#echo lib=${lib}
-#echo workdir=${workdir}
-#echo in=${in}
-#echo out=${out}
-#exit 4
+[[ ${debug+set} = set ]] && {
+    echo lib=${lib}
+    echo workdir=${workdir} "(" $( [[ -d "${workdir}" ]] && echo exists || echo NOT FOUND ) ")"
+    echo in=${in}
+    echo out=${out}
+}
+
 
 grid_file="${lib}/icon/icon_grid_0062-cell-areas.nc"
 [[ ! -r "${grid_file}" && -r "${grid_file}.gz" ]] && gunzip "${grid_file}.gz"
