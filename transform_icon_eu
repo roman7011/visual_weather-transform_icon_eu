@@ -2,7 +2,7 @@
 
 # File: /opt/VisualWeather/shmu/transform_icon_eu/transform_icon_eu
 # Author: roman.zehnal@shmu.sk
-# Date: 2026-12-16
+# Date: 2026-12-22
 #
 # Description:
 # Remap unstructured icosahedral ICON-EU grid to target regular lat-lon grid directly via CDO
@@ -12,14 +12,30 @@ me=$(basename $0)
 
 cdo_container="33033/cdo"
 
+
+show_help_and_exit()
+{
+    echo -e "\nSynopsis:\n"
+    echo "${me} [options] <input_grib> <output_grib>" 
+    echo -e "\nOptions:\n"
+    echo "  --cdo-image=<image> (default: ${cdo_container}) use alternate CDO docker image"
+    echo -e "\n  Redirect logging to stdout/stderr instead of $METPATH/var/log/ directory:\n"
+    echo "  --log-stdout"
+    echo "  --log-stderr"
+    exit 0
+}
+
+
 while [[ $# -gt 0 ]] ; do
     case $1 in
 
+        --cdo-image=*) cdo_container=${1#*=} ;;
         --log-stdout) logfile=/dev/stdout ;;  
         --log-stderr) logfile=/dev/stderr ;;  
         --debug) debug=yes ;;
+        --help|-h) show_help_and_exit ;;
         --) break ;;
-        --*) echo "ERROR: unknown option: \"$1\"" 1>&2 ; exit 1 ;;
+        -*) echo "ERROR: ${me}: unknown option: \"$1\"" 1>&2 ; exit 1 ;;
 
         *) break ;;
     esac
@@ -66,7 +82,7 @@ absolute_path()
 
 
 [[ $# -ne 2 ]] && {
-    echo "ERROR: missing arguments: <input_grib> <output_grib>"
+    echo "ERROR: missing arguments: ${me} [options] <input_grib> <output_grib>"
     exit 1
 }
 

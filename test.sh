@@ -1,6 +1,9 @@
 #!/bin/bash
 
 
+options=""
+options="--cdo-image=33033/cdo"
+
 pwd=$(pwd)
 
 paths=(
@@ -13,14 +16,13 @@ paths=(
 
 failed_paths=()
 
-
 mkdir work && cp -p sample/RAIN_CON_PT030H00M.grib2 work/
 
 
 for p in ${paths[@]} ; do
 
     echo Testing path: $p ... 
-    ./transform_icon_eu --debug --log-stdout ${p} ${p}.new ; rc=$?
+    ./transform_icon_eu ${options} --debug --log-stdout ${p} ${p}.new ; rc=$?
 
     [[ $rc = 0 ]] && {
         echo SUCCESS
